@@ -1,0 +1,46 @@
+# Correctness only: format, lint, type check and tests on Linux.
+# Builds and releases are made locally.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [src/test/ui, --ignore=src/test/ui]
+    env:
+      # The tests start the real CLI but need no answer from it: an address that
+      # never replies keeps a turn open, where a signed-out CLI would end it.
+      ANTHROPIC_API_KEY: none
+      ANTHROPIC_BASE_URL: http://10.255.255.1
+    steps:
+      - uses: actions/checkout@v4
+      # aio is not part of this repo: link the release deno.json pins, as `am pin` does.
+      - run: |
+          git clone --quiet --depth 1 --branch "$(jq -r .aioVersion deno.json)" https://github.com/riagentic/aio.git ../aio
+          mkdir -p dep && ln -s ../../aio dep/aio
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.x # aio's minimum is 2.9.0
+      - run: deno install
+      # What the tests call: the CLI cc drives, a sound server with no hardware, and an ~/.ssh to refuse.
+      - run: |
+          npm install --global @anthropic-ai/claude-code
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1 --load=module-null-sink
+          mkdir -p ~/.ssh && touch ~/.ssh/id_rsa
+      - run: deno task fmt --check
+      - run: deno task lint
+      - run: deno task check
+      - run: deno task test ${{ matrix.tests }}

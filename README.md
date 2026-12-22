@@ -40,9 +40,9 @@ as a second engine. Built on [aio](https://github.com/riagentic/aio).
   finished a simple app in ~16 minutes with many mistakes; a slower 27B model
   was more careful but ran out of patience before finishing. The harness helps,
   it does not make a small model smart.
-- **Tests:** 818 (`deno task test`), run locally, no CI. On a clean Linux VM
-  without the `claude` CLI, 813 pass; two of them also fail now and then on
-  timing.
+- **Tests:** 818 (`deno task test`), run by [CI](.github/workflows/ci.yml) on
+  every push, except one that passes locally and fails on GitHub's runners. They
+  need the `claude` CLI and a sound server; without them a few fail.
 - Voice needs a speech server you run yourself; nothing is bundled.
 
 ## Run it
